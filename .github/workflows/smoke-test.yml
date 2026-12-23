@@ -27,12 +27,15 @@ jobs:
           fi
       - name: API health (free instances sleep, so allow a cold start)
         run: |
-          for i in $(seq 1 18); do
-            body=$(curl -fsS --max-time 20 "$API/api/v1/health" || true)
-            if echo "$body" | grep -q '"status":"UP"'; then echo "API: $body"; exit 0; fi
-            echo "Waiting for the API ($i)…"; sleep 10
-          done
-          echo "API health check failed"; exit 1
+          body=$(curl -fsS --max-time 20 --retry 18 --retry-connrefused \
+            --retry-delay 30 --retry-max-time 600 "$API/api/v1/health") || {
+            echo "API health check failed"; exit 1
+          }
+          if echo "$body" | grep -q '"status":"UP"'; then
+            echo "API: $body"
+          else
+            echo "API health check returned an unexpected response: $body"; exit 1
+          fi
       - name: Public API answers
         run: curl -fsS "$API/api/v1/departments" | grep -q departmentName
       - name: Site serves the app
