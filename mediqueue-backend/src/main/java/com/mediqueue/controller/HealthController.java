@@ -8,8 +8,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Public health check for the hosting platform and the post-deploy smoke test: 200 when the API and
- * its database answer, 503 when the database does not.
+ * Public health check for the hosting platform: 200 when the API and its database answer, 503 when
+ * the database does not.
  */
 @RestController
 public class HealthController {

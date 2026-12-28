@@ -130,19 +130,13 @@
   <text x="510" y="724" font-size="12" fill="#444" text-anchor="middle">integration tests on MySQL · coverage gate · Docker builds</text>
   <text x="510" y="740" font-size="12" fill="#444" text-anchor="middle">Cypress end-to-end on the full Docker Compose stack</text>
 
-  <rect x="790" y="656" width="160" height="90" rx="10" fill="#fff" stroke="#2c2c2c"/>
-  <text x="870" y="684" font-size="14" font-weight="700" fill="#2c2c2c" text-anchor="middle">GHCR</text>
-  <text x="870" y="704" font-size="12" fill="#444" text-anchor="middle">Docker images</text>
-  <text x="870" y="722" font-size="12" fill="#444" text-anchor="middle">tagged per commit</text>
-
-  <rect x="985" y="656" width="160" height="90" rx="10" fill="#fff" stroke="#e7557e"/>
-  <text x="1065" y="684" font-size="14" font-weight="700" fill="#e7557e" text-anchor="middle">Smoke test</text>
-  <text x="1065" y="704" font-size="12" fill="#444" text-anchor="middle">health of the live</text>
-  <text x="1065" y="722" font-size="12" fill="#444" text-anchor="middle">site after deploys</text>
+  <rect x="790" y="656" width="355" height="90" rx="10" fill="#fff" stroke="#2c2c2c"/>
+  <text x="967" y="684" font-size="14" font-weight="700" fill="#2c2c2c" text-anchor="middle">GHCR</text>
+  <text x="967" y="704" font-size="12" fill="#444" text-anchor="middle">Docker images</text>
+  <text x="967" y="722" font-size="12" fill="#444" text-anchor="middle">tagged per commit</text>
 
   <line x1="230" y1="701" x2="286" y2="701" stroke="#555" stroke-width="2" marker-end="url(#arrow)"/>
   <line x1="730" y1="701" x2="786" y2="701" stroke="#555" stroke-width="2" marker-end="url(#arrow)"/>
-  <line x1="950" y1="701" x2="981" y2="701" stroke="#555" stroke-width="2" marker-end="url(#arrow)"/>
 
   <!-- deploy: checks pass → Render builds main -->
   <path d="M510,656 L510,590 L407,590 L407,414" fill="none" stroke="#e7557e" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arrowAccent)"/>

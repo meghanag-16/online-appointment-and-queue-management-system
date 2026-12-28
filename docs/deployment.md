@@ -50,14 +50,7 @@ The website and the API run on Render's free plan; the MySQL database is hosted 
 
 Both services use `autoDeployTrigger: checksPass`: a push to `main` deploys only after the GitHub Actions checks pass. Each service rebuilds only when its own folder changed.
 
-## 5. Smoke test
-
-1. GitHub → **Settings → Secrets and variables → Actions → Variables**: add
-   - `RENDER_API_URL` = the API address
-   - `RENDER_SITE_URL` = the website address
-2. **Actions → Smoke test (deployed site) → Run workflow** after a deploy. It runs only when you start it.
-
-## 6. Protect `main`
+## 5. Protect `main`
 
 GitHub → **Settings → Branches → Add branch protection rule** for `main`:
 - Require a pull request before merging, with 1 approval.

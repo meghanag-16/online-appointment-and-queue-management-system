@@ -16,9 +16,7 @@ Hospital web app for booking doctor appointments, running a live queue per docto
 | Receptionist | Manage and book appointments, mark high priority, collect payments |
 | Administrator | Manage users, doctors and departments, slot settings, queue override, complaints, alerts, audit log |
 
-Every user has a **My Profile** page and gets in-app notifications. Visitors see a landing page. A **Help assistant** on every page greets people and answers questions about using the app, with links to the right page. Signed-in users can also ask about their own data, such as their next appointment, unpaid bills or a doctor's open times. Questions it cannot answer can go to an AI model that is told to answer only about MediQueue; without a key it uses its built-in answers. See `mediqueue-frontend/src/components/help/` (`helpTopics.js` for written answers, `helpLookups.js` for live ones).
-
-**AI answers (optional):** set `OPENROUTER_API_KEY` or `NVIDIA_API_KEY` for the backend (with both, NVIDIA is the backup). Locally, copy `mediqueue-backend/.env.example` to `mediqueue-backend/.env.local` and fill it in; on Render, add it to **mediqueue-api** under Environment. The key never reaches the browser. Each person can ask the AI 10 questions a minute, and everyone together 500 a day (`AI_DAILY_LIMIT`). Questions the built-in help cannot answer are sent to that provider, without the user's name or account data. After editing `helpTopics.js`, run `npm run export-help` so the AI gets the same text.
+Every user has a **My Profile** page and gets in-app notifications. Visitors see a landing page.
 
 ## Key rules
 
@@ -114,13 +112,9 @@ cd mediqueue-frontend && npm run format       # Prettier
 cd mediqueue-frontend && npx cypress run      # end-to-end (app running, empty seeded database)
 ```
 
-- **Integration tests** (`*IT.java`) run in `mvn verify` when `IT_DATASOURCE_URL` points at an empty MySQL database, e.g. `jdbc:mysql://localhost:3306/mediqueue_it?createDatabaseIfNotExist=true`.
-- **Coverage:** JaCoCo report in `mediqueue-backend/target/site/jacoco`; CI requires 70% line coverage of the business logic.
-- **Performance, load and stress tests** use k6: see below.
-
 ### Performance and load tests
 
-Measured with [k6](https://k6.io) on 28 December 2026, on one laptop running the app, MySQL and k6 together:
+Measured with [k6](https://k6.io) on one laptop running the app, MySQL and k6 together:
 
 | Test | Result | Errors | 95% of requests under |
 |------|--------|--------|-----------------------|
@@ -143,7 +137,6 @@ Never run them on the live site: they create bookings.
 - **Every pull request:** lint, unit tests, integration tests on MySQL, coverage gate, Docker builds, Cypress on the full stack.
 - **Merge to main:** images pushed to GitHub Container Registry; Render deploys once the checks pass.
 - **Dependabot:** weekly dependency update PRs.
-- **Smoke test:** `smoke-test.yml` checks the live site; runs only when started by hand.
 - **Performance tests:** `performance.yml` runs k6 against a fresh copy of the app, never the live site; only when started by hand.
 
 ## Deploy on Render
