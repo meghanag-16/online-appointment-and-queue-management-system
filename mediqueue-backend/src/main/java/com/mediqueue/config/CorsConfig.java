@@ -33,6 +33,8 @@ public class CorsConfig {
         config.setAllowedOriginPatterns(origins); // patterns allow e.g. https://*.onrender.com
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
+        config.setExposedHeaders(List.of("X-Total-Count", "Retry-After"));
+        config.setMaxAge(3600L); // browsers ask permission once an hour, not before every call
         config.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

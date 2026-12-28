@@ -3,6 +3,7 @@ package com.mediqueue.service;
 import com.mediqueue.dto.BillResponse;
 import com.mediqueue.dto.PaymentUpdateRequest;
 import java.util.List;
+import org.springframework.data.domain.Page;
 
 public interface BillingService {
 
@@ -28,9 +29,9 @@ public interface BillingService {
 
     /**
      * Front desk: all bills, optionally one payment status and a patient name/ID or appointment ID
-     * search.
+     * search. Newest first, at most {@code limit} (null = default); the page carries the total.
      */
-    List<BillResponse> getAll(String status, String query);
+    Page<BillResponse> getAll(String status, String query, Integer limit);
 
     /** Front desk: mark paid (with the method), failed, or refunded. */
     BillResponse updatePaymentStatus(Long billId, PaymentUpdateRequest request);

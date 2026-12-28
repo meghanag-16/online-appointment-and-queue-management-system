@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import '@testing-library/jest-dom'
 import { MemoryRouter } from 'react-router-dom'
 
@@ -167,6 +167,20 @@ function respond(url) {
 
 beforeEach(() => {
   axiosInstance.get.mockImplementation(respond)
+})
+
+test('billing desk says when a long list was cut short', async () => {
+  axiosInstance.get.mockResolvedValue({ data: [bill], headers: { 'x-total-count': '4120' } })
+  renderPage(require('../pages/receptionist/BillingDesk').default, 'RECEPTIONIST')
+  expect(await screen.findByText(/^Latest 1 of 4,120 bills/)).toBeInTheDocument()
+})
+
+test('front desk appointment filters are applied by the server', async () => {
+  renderPage(require('../pages/receptionist/ReceptionistAppointments').default, 'RECEPTIONIST')
+  await screen.findAllByText('Riya Nair')
+  fireEvent.change(screen.getByLabelText('Filter by Status'), { target: { value: 'COMPLETED' } })
+  fireEvent.change(screen.getByLabelText('Search Name'), { target: { value: 'riya' } })
+  await waitFor(() => expect(axiosInstance.get).toHaveBeenLastCalledWith('/appointments/all?status=COMPLETED&q=riya'))
 })
 
 function renderPage(Page, role, path = '/') {

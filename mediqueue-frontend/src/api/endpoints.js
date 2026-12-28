@@ -1,4 +1,5 @@
 export const ENDPOINTS = {
+  ASSISTANT_ASK: '/assistant/ask',
   // Auth
   REGISTER: '/auth/register',
   LOGIN: '/auth/login',
@@ -9,7 +10,10 @@ export const ENDPOINTS = {
   APPOINTMENTS: '/appointments',
   APPOINTMENTS_BY_PATIENT: pid => `/appointments/patient/${pid}`,
   APPOINTMENTS_BY_DOCTOR: did => `/appointments/doctor/${did}`,
-  APPOINTMENTS_ALL: date => (date ? `/appointments/all?date=${date}` : '/appointments/all'),
+  APPOINTMENTS_ALL: (date = '', status = '', q = '') => {
+    const params = new URLSearchParams(Object.entries({ date, status, q }).filter(([, value]) => value)).toString()
+    return params ? `/appointments/all?${params}` : '/appointments/all'
+  },
   APPOINTMENTS_STATS: '/appointments/stats',
   CANCEL_APPOINTMENT: id => `/appointments/${id}/cancel`,
   UPDATE_STATUS: id => `/appointments/${id}/status`,

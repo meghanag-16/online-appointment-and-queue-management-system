@@ -23,6 +23,9 @@ public interface TimeSlotRepository extends JpaRepository<TimeSlot, Long> {
     @Query("select s from TimeSlot s where s.slotId = :slotId")
     Optional<TimeSlot> findByIdForUpdate(@Param("slotId") Long slotId);
 
+    @Query("select s.doctor.userId from TimeSlot s where s.slotId = :slotId")
+    Optional<String> findDoctorId(@Param("slotId") Long slotId);
+
     // ── open slots for booking ──────────────────────────────────────────────
     List<TimeSlot> findByDoctor_UserIdAndStatusAndStartTimeAfterOrderByStartTimeAsc(
             String doctorId, SlotStatus status, LocalDateTime after);

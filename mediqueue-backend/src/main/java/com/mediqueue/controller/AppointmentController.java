@@ -10,6 +10,7 @@ import com.mediqueue.service.AppointmentService;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.util.List;
+import org.springframework.data.domain.Page;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -39,13 +40,22 @@ public class AppointmentController {
                 .body(appointmentService.bookAppointment(req));
     }
 
-    /** Receptionist/Admin: all appointments, optional ?date=YYYY-MM-DD. */
+    /**
+     * Receptionist/Admin: ?date=YYYY-MM-DD for one whole day, otherwise the latest 200. Optional
+     * ?status=, ?q= (patient or doctor name) and ?limit=; X-Total-Count says how many match.
+     */
     @GetMapping("/all")
     @PreAuthorize("hasAnyRole('RECEPTIONIST','ADMINISTRATOR')")
     public ResponseEntity<List<AppointmentResponse>> getAllAppointments(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-                    LocalDate date) {
-        return ResponseEntity.ok(appointmentService.getAll(date));
+                    LocalDate date,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) Integer limit) {
+        Page<AppointmentResponse> page = appointmentService.getAll(date, status, q, limit);
+        return ResponseEntity.ok()
+                .header("X-Total-Count", String.valueOf(page.getTotalElements()))
+                .body(page.getContent());
     }
 
     /** Receptionist/Admin: dashboard stats. */

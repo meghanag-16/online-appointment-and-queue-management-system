@@ -126,6 +126,11 @@ public class QueueManager implements AppointmentObserver {
     // ── ordering ─────────────────────────────────────────────────────────────
 
     /** Recalculates positions 1..n for one doctor's queue on one day. */
+    /** Makes other changes to this doctor's bookings and queue wait until this one is saved. */
+    public void lock(String doctorId) {
+        appointmentRepository.lockDoctorSchedule(doctorId);
+    }
+
     public void reorder(String doctorId, LocalDate date) {
         if (doctorId == null || date == null) return;
         List<VirtualQueue> entries =
@@ -193,20 +198,18 @@ public class QueueManager implements AppointmentObserver {
      */
     @Transactional
     public int rebuildFrom(LocalDate fromDate) {
-        int created = 0;
-        Set<String> days = new java.util.HashSet<>();
-        for (Appointment a :
-                appointmentRepository.findByAppointmentDateGreaterThanEqualAndAppointmentStatusIn(
-                        fromDate, IN_QUEUE)) {
-            if (queueRepository.findByAppointment_AppointmentId(a.getAppointmentId()).isEmpty())
-                created++;
+        List<Appointment> missing = appointmentRepository.findMissingFromQueue(fromDate, IN_QUEUE);
+        for (Appointment a : missing) {
             sync(a, false);
-            days.add(a.getDoctor().getUserId() + "|" + a.getAppointmentDate());
+        }
+        List<Object[]> misnumbered = queueRepository.findQueuesWithSharedPositions(fromDate);
+        for (Object[] queue : misnumbered) {
+            reorder((String) queue[0], (LocalDate) queue[1]);
         }
         log.info(
-                "[QueueManager] Queue checked for {} doctor-day(s); {} missing entr(y/ies) added",
-                days.size(),
-                created);
-        return created;
+                "[QueueManager] {} missing entr(y/ies) added, {} queue(s) renumbered",
+                missing.size(),
+                misnumbered.size());
+        return missing.size();
     }
 }

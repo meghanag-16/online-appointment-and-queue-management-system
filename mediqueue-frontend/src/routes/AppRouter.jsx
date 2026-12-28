@@ -50,6 +50,9 @@ import Unauthorized from '../pages/shared/Unauthorized'
 import ProfilePage from '../pages/shared/ProfilePage'
 import QueueBoard from '../pages/shared/QueueBoard'
 
+// Help assistant, on every page
+import HelpChat from '../components/help/HelpChat'
+
 /** Redirects to login if not authenticated, or to Unauthorized if role not allowed */
 function PrivateRoute({ children, allowedRoles }) {
   const { user, isAuthenticated } = useAuth()
@@ -324,6 +327,7 @@ export default function AppRouter() {
         <Route path="/unauthorized" element={<Unauthorized />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
+      <HelpChat key={user?.userId || 'visitor'} />
     </BrowserRouter>
   )
 }

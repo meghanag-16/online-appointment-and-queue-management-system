@@ -5,6 +5,7 @@ import io.jsonwebtoken.security.Keys;
 import jakarta.annotation.PostConstruct;
 import java.security.Key;
 import java.util.Date;
+import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -13,6 +14,8 @@ public class JwtUtil {
 
     @Value("${app.jwt.secret:dev-secret-key-for-miniproject-minimum-32-chars}")
     private String secret;
+
+    private volatile JwtParser parser;
 
     private static final long EXPIRATION_MS = 86_400_000L; // 24 h
     private static final int MIN_SECRET_BYTES = 32; // HS256 minimum key size
@@ -64,11 +67,23 @@ public class JwtUtil {
         }
     }
 
+    /**
+     * The username of a valid token, checking signature and expiry once; empty if it is not valid.
+     */
+    public Optional<String> usernameIfValid(String token) {
+        try {
+            return Optional.ofNullable(parseClaims(token).getSubject());
+        } catch (JwtException | IllegalArgumentException e) {
+            return Optional.empty();
+        }
+    }
+
     private Claims parseClaims(String token) {
-        return Jwts.parser()
-                .verifyWith(Keys.hmacShaKeyFor(secret.getBytes()))
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
+        JwtParser p = parser;
+        if (p == null) { // thread-safe once built, so one parser serves every request
+            p = Jwts.parser().verifyWith(Keys.hmacShaKeyFor(secret.getBytes())).build();
+            parser = p;
+        }
+        return p.parseSignedClaims(token).getPayload();
     }
 }

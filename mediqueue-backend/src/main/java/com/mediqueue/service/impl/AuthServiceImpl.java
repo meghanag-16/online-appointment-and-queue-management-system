@@ -13,6 +13,7 @@ import com.mediqueue.service.AuthService;
 import com.mediqueue.service.UserAccountService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -41,8 +42,10 @@ public class AuthServiceImpl implements AuthService {
         return tokenFor(userAccountService.registerPatient(req));
     }
 
+    // No transaction: checking a password is slow on purpose, and must not hold a connection
+    // meanwhile.
     @Override
-    @Transactional(readOnly = true)
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public AuthResponse login(LoginRequest req) {
         User user =
                 userRepository

@@ -1,0 +1,182 @@
+/* Help assistant: sits above page content and the menus, below dialogs and toasts. */
+.help-toggle {
+  position: fixed;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 400;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-dark);
+  color: var(--color-white);
+  box-shadow: var(--shadow-lg);
+  cursor: pointer;
+  transition: background var(--transition);
+}
+.help-toggle:hover {
+  background: var(--color-dark-hover);
+}
+.help-toggle:focus-visible,
+.help-chip:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.help-panel {
+  position: fixed;
+  right: var(--space-4);
+  bottom: calc(var(--space-4) + 72px);
+  z-index: 400;
+  display: flex;
+  flex-direction: column;
+  width: min(380px, calc(100vw - 32px));
+  height: min(560px, calc(100dvh - 112px));
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  animation: fadeIn 0.2s ease;
+}
+.help-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+.help-head h2 {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: var(--weight-bold);
+  line-height: 1.4;
+}
+.help-head p {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+.help-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+.help-close {
+  margin-left: auto;
+  display: inline-flex;
+  padding: var(--space-2);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.help-close:hover {
+  background: var(--color-bg);
+}
+.help-log {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.help-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.help-row.is-user {
+  align-items: flex-end;
+}
+.help-bubble {
+  max-width: 90%;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.is-user .help-bubble {
+  background: var(--color-dark);
+  color: var(--color-white);
+}
+.help-bubble.is-urgent {
+  background: var(--color-danger-soft);
+  font-weight: var(--weight-bold);
+}
+.help-busy {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.help-bubble ol,
+.help-bubble ul {
+  margin: var(--space-2) 0 0 var(--space-5);
+}
+.help-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.help-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.help-chip {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-white);
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+.help-chip:hover {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+.help-note {
+  padding: var(--space-2) var(--space-4) 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+.help-form {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+.help-form .form-control {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Room for the button, so it never covers the last row of a page; toasts appear above it. */
+.page-content {
+  padding-bottom: calc(var(--space-12) + 60px);
+}
+.toast-stack {
+  bottom: calc(var(--space-4) + 72px);
+}
+
+@media print {
+  .help {
+    display: none;
+  }
+}

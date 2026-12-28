@@ -64,6 +64,9 @@ abstract class IntegrationTestBase {
         registry.add("app.seed.enabled", () -> "true");
         registry.add("app.seed.admin-password", () -> ADMIN_PASSWORD);
         registry.add("app.seed.default-password", () -> STAFF_PASSWORD);
+        // never call a real AI service, even when this computer has a key in .env.local
+        registry.add("app.ai.openrouter-key", () -> "");
+        registry.add("app.ai.nvidia-key", () -> "");
         // keep the reminder job out of the way of the tests
         registry.add("app.reminders.initial-delay-ms", () -> "3600000");
     }
