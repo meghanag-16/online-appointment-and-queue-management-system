@@ -12,6 +12,11 @@ import org.springframework.http.MediaType;
 /** One JSON error shape for the whole API: {timestamp, status, error, path, fieldErrors?}. */
 public final class ErrorResponses {
 
+    /** Overload: the client may simply try again. */
+    public static final String BUSY = "The server is very busy. Please try again in a moment.";
+
+    public static final String RETRY_SECONDS = "2";
+
     private ErrorResponses() {}
 
     public static Map<String, Object> body(HttpStatus status, String message, String path) {

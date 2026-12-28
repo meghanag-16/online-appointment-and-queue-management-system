@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import PageLayout from '../../components/layout/PageLayout'
 import PageTitle from '../../components/common/PageTitle'
+import ListCount from '../../components/common/ListCount'
 import StatusBadge from '../../components/common/StatusBadge'
 import axiosInstance, { errorMessage } from '../../api/axiosInstance'
 import { ENDPOINTS } from '../../api/endpoints'
+import { totalOf } from '../../api/totalOf'
+import { useDebounced } from '../../hooks/useDebounced'
 import { usePolling } from '../../hooks/usePolling'
 import { drName, formatCurrency, formatDateTime, formatEnum } from '../../utils/formatters'
 import {
@@ -35,22 +38,19 @@ export default function BillingDesk() {
   const toast = useToast()
   const [status, setStatus] = useState('PENDING')
   const [query, setQuery] = useState('')
-  const [search, setSearch] = useState('') // query, applied 300 ms after typing stops
+  const search = useDebounced(query.trim())
+  const [total, setTotal] = useState(0)
   const [bills, setBills] = useState(null)
   const [methods, setMethods] = useState({})
   const [methodErrors, setMethodErrors] = useState({})
   const [error, setError] = useState('')
   const [loadError, setLoadError] = useState('')
 
-  useEffect(() => {
-    const t = setTimeout(() => setSearch(query.trim()), 300)
-    return () => clearTimeout(t)
-  }, [query])
-
   async function load() {
     try {
       const res = await axiosInstance.get(ENDPOINTS.BILLS_ALL(status, search))
       setBills(res.data)
+      setTotal(totalOf(res))
       setLoadError('')
     } catch (err) {
       setBills([])
@@ -117,7 +117,7 @@ export default function BillingDesk() {
       {bills === null ? (
         <LoadingState label="Loading bills…" />
       ) : (
-        <Card flush>
+        <Card flush title="Bills" actions={<ListCount shown={bills.length} total={total} noun="bills" />}>
           <Table
             headers={['Bill', 'Patient', 'Visit', 'Rule', 'Amount', 'Status', 'Action']}
             empty="No bills found"

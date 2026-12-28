@@ -11,12 +11,15 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import org.springframework.dao.DataAccessException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.TransactionException;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
@@ -57,7 +60,21 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         String header = request.getHeader("Authorization");
         if (header != null && header.startsWith("Bearer ")) {
-            boolean mustChangePassword = authenticate(header.substring(7), request);
+            boolean mustChangePassword;
+            try {
+                mustChangePassword = authenticate(header.substring(7), request);
+            } catch (DataAccessException | TransactionException e) {
+                // Every database connection is busy: this filter runs before
+                // GlobalExceptionHandler.
+                response.setHeader(HttpHeaders.RETRY_AFTER, ErrorResponses.RETRY_SECONDS);
+                ErrorResponses.write(
+                        response,
+                        objectMapper,
+                        HttpStatus.SERVICE_UNAVAILABLE,
+                        ErrorResponses.BUSY,
+                        request.getRequestURI());
+                return;
+            }
             if (mustChangePassword && !allowedBeforePasswordChange(request)) {
                 Map<String, Object> body =
                         ErrorResponses.body(
@@ -78,32 +95,35 @@ public class JwtAuthFilter extends OncePerRequestFilter {
      * @return whether the authenticated user still has to replace a temporary password
      */
     private boolean authenticate(String token, HttpServletRequest request) {
-        if (!jwtUtil.validateToken(token)) {
+        String username = jwtUtil.usernameIfValid(token).orElse(null);
+        if (username == null) {
             request.setAttribute(
                     AUTH_ERROR_ATTRIBUTE, "Your session has expired. Please log in again.");
             return false;
         }
-        String username = jwtUtil.extractUsername(token);
-        var found = userRepository.findByUsername(username);
+
+        var found = userRepository.findAccount(username);
         if (found.isEmpty()) {
             request.setAttribute(AUTH_ERROR_ATTRIBUTE, "Your account no longer exists.");
             return false;
         }
+
         var user = found.get();
-        if (user.getAccountStatus() != AccountStatus.ACTIVE) {
+        if (user.status() != AccountStatus.ACTIVE) {
             request.setAttribute(
                     AUTH_ERROR_ATTRIBUTE,
-                    "Your account is " + AccountStatus.describe(user.getAccountStatus()) + ".");
+                    "Your account is " + AccountStatus.describe(user.status()) + ".");
             return false;
         }
-        var principal = new AuthenticatedUser(user.getUserId(), user.getUsername(), user.getRole());
+
+        var principal = new AuthenticatedUser(user.userId(), user.username(), user.role());
         var auth =
                 new UsernamePasswordAuthenticationToken(
                         principal,
                         null,
-                        List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name())));
+                        List.of(new SimpleGrantedAuthority("ROLE_" + user.role().name())));
         SecurityContextHolder.getContext().setAuthentication(auth);
-        return user.isMustChangePassword();
+        return user.mustChangePassword();
     }
 
     private static boolean allowedBeforePasswordChange(HttpServletRequest request) {

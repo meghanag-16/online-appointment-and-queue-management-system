@@ -72,6 +72,14 @@ const PATHS = {
     </>
   ),
   message: <path d="M4 5h16v11H9l-5 4z" />,
+  robot: (
+    <>
+      <rect x="4" y="8" width="16" height="11" rx="3.5" />
+      <path d="M12 8V4.5M2 12.5v2.5M22 12.5v2.5M9.5 16h5" />
+      <circle cx="12" cy="3.5" r="1" />
+      <path d="M9 12v.5M15 12v.5" strokeWidth="2.4" />
+    </>
+  ),
   lock: (
     <>
       <rect x="4.5" y="10.5" width="15" height="10.5" rx="2" />

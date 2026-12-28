@@ -1,14 +1,12 @@
 name: Smoke test (deployed site)
 
 # Checks the live Render deployment: the API health check (API and database up), a public API call,
-# and that the site serves the app. Run it by hand after a deploy, and it also runs every morning.
+# and that the site serves the app. Runs only when you start it (Actions → Run workflow).
 # Set the repository variables RENDER_API_URL and RENDER_SITE_URL
 # (Settings → Secrets and variables → Actions → Variables), e.g. https://mediqueue-api.onrender.com.
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '30 3 * * *' # 09:00 in India
 
 permissions:
   contents: read

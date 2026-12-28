@@ -1,0 +1,46 @@
+name: Performance tests
+
+# k6 tests against a fresh copy of the app inside the runner, never the live site.
+# Runs only when you start it (Actions → Run workflow).
+
+on:
+  workflow_dispatch:
+    inputs:
+      test:
+        description: Which test
+        type: choice
+        options: [performance, load, stress, booking-rush]
+        default: load
+      users:
+        description: Users at once (load test only)
+        default: "200"
+
+permissions:
+  contents: read
+
+jobs:
+  k6:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TEST: ${{ inputs.test }}
+      USERS: ${{ inputs.users }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the app
+        run: docker compose up --build --detach --wait mysql backend
+      - name: Add test data
+        run: docker exec -i mediqueue-db mysql -uroot -proot mediqueue < performance/data/seed.sql
+      - name: Run the test
+        run: |
+          mkdir -p performance/results && chmod 777 performance/results
+          docker run --rm --network host -v "$PWD/performance:/performance" -w /performance \
+            grafana/k6:2.4.0 run -e USERS="$USERS" "$TEST.js"
+      - name: Server log
+        if: failure()
+        run: docker compose logs --tail 200 backend
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: k6-results
+          path: performance/results/

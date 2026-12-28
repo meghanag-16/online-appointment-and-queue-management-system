@@ -24,6 +24,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,6 +50,9 @@ public class BillingServiceImpl implements BillingService {
 
     public static final List<String> PAYMENT_METHODS =
             List.of("CASH", "CARD", "UPI", "INSURANCE", "NET_BANKING");
+
+    private static final int DEFAULT_LISTED = 200;
+    private static final int MAX_LISTED = 2000;
 
     private final BillRepository billRepository;
     private final AppointmentRepository appointmentRepository;
@@ -146,29 +151,16 @@ public class BillingServiceImpl implements BillingService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<BillResponse> getAll(String status, String query) {
-        List<Bill> bills =
-                status == null || status.isBlank()
-                        ? billRepository.findAllByOrderByGeneratedAtDesc()
-                        : billRepository.findByPaymentStatusOrderByGeneratedAtDesc(
-                                parseStatus(status));
+    public Page<BillResponse> getAll(String status, String query, Integer limit) {
         String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
-        return bills.stream()
-                .map(this::toResponse)
-                .filter(
-                        b ->
-                                q.isEmpty()
-                                        || String.valueOf(b.getAppointmentId()).equals(q)
-                                        || String.valueOf(b.getBillId()).equals(q)
-                                        || (b.getPatientId() != null
-                                                && b.getPatientId()
-                                                        .toLowerCase(Locale.ROOT)
-                                                        .contains(q))
-                                        || (b.getPatientName() != null
-                                                && b.getPatientName()
-                                                        .toLowerCase(Locale.ROOT)
-                                                        .contains(q)))
-                .toList();
+        int size = limit == null ? DEFAULT_LISTED : Math.max(1, Math.min(limit, MAX_LISTED));
+        return billRepository
+                .searchForDesk(
+                        status == null || status.isBlank() ? null : parseStatus(status),
+                        q.isEmpty() ? null : "%" + q + "%",
+                        q.matches("\\d{1,18}") ? Long.valueOf(q) : null,
+                        PageRequest.of(0, size))
+                .map(this::toResponse);
     }
 
     @Override

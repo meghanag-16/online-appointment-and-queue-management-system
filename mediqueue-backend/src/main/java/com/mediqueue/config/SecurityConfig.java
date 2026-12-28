@@ -45,6 +45,9 @@ public class SecurityConfig {
                                         // department names only; needed by the public sign-up form
                                         .requestMatchers(HttpMethod.GET, "/api/v1/departments")
                                         .permitAll()
+                                        // help chat, also for visitors; limited in AssistantService
+                                        .requestMatchers(HttpMethod.POST, "/api/v1/assistant/ask")
+                                        .permitAll()
                                         // Spring forwards errors to /error; keep it open so the
                                         // real status is returned
                                         // health check for the hosting platform and smoke tests

@@ -18,6 +18,15 @@ class SecurityRulesIT extends IntegrationTestBase {
     }
 
     @Test
+    void helpChatIsOpenToVisitorsAndChecksItsInput() throws Exception {
+        String ask = "/api/v1/assistant/ask";
+        assertEquals(204, status(postAs(null, ask, Map.of("question", "parking?"))));
+        assertEquals(204, status(postAs(newPatient(), ask, Map.of("question", "parking?"))));
+        assertEquals(400, status(postAs(null, ask, Map.of("question", " "))));
+        assertEquals(400, status(postAs(null, ask, Map.of("question", "x".repeat(301)))));
+    }
+
+    @Test
     void missingOrBadTokenGives401() throws Exception {
         assertEquals(401, status(send(get("/api/v1/appointments/all"), null, null)));
         assertEquals(

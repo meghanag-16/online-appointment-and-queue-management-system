@@ -3,3 +3,5 @@ uploads
 .idea
 *.iml
 *.log
+.env
+.env.*

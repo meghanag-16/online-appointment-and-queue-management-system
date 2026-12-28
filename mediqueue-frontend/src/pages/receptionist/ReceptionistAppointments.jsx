@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import PageLayout from '../../components/layout/PageLayout'
 import Icon from '../../components/ui/Icon'
 import PageTitle from '../../components/common/PageTitle'
+import ListCount from '../../components/common/ListCount'
 import StatusBadge from '../../components/common/StatusBadge'
 import PatientPicker from '../../components/booking/PatientPicker'
 import DoctorPicker from '../../components/booking/DoctorPicker'
@@ -11,6 +12,8 @@ import RescheduleDialog from '../../components/booking/RescheduleDialog'
 import AppointmentStatusSelect from '../../components/booking/AppointmentStatusSelect'
 import axiosInstance, { errorMessage } from '../../api/axiosInstance'
 import { ENDPOINTS } from '../../api/endpoints'
+import { totalOf } from '../../api/totalOf'
+import { useDebounced } from '../../hooks/useDebounced'
 import { formatSlot, formatTime } from '../../utils/dates'
 import { formatEnum } from '../../utils/formatters'
 import {
@@ -38,6 +41,9 @@ export default function ReceptionistAppointments() {
   const [filterDate, setFilterDate] = useState('')
   const [filterStatus, setFilterStatus] = useState('')
   const [filterName, setFilterName] = useState('')
+  const searchName = useDebounced(filterName.trim())
+  const [total, setTotal] = useState(0)
+  const latestRequest = useRef(0)
   const [loadError, setLoadError] = useState('')
   const [error, setError] = useState('')
   const [rescheduling, setRescheduling] = useState(null)
@@ -56,19 +62,23 @@ export default function ReceptionistAppointments() {
 
   useEffect(() => {
     fetchAppointments()
-  }, [filterDate]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [filterDate, filterStatus, searchName]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function fetchAppointments() {
+    const request = ++latestRequest.current // a slow older answer must not replace a newer one
     setLoading(true)
     try {
-      const res = await axiosInstance.get(ENDPOINTS.APPOINTMENTS_ALL(filterDate))
+      const res = await axiosInstance.get(ENDPOINTS.APPOINTMENTS_ALL(filterDate, filterStatus, searchName))
+      if (request !== latestRequest.current) return
       setAppointments(res.data)
+      setTotal(totalOf(res))
       setLoadError('')
     } catch (err) {
+      if (request !== latestRequest.current) return
       setAppointments([])
       setLoadError(errorMessage(err, 'Could not load appointments.'))
     } finally {
-      setLoading(false)
+      if (request === latestRequest.current) setLoading(false)
     }
   }
 
@@ -171,13 +181,6 @@ export default function ReceptionistAppointments() {
     setAlternates([])
     setBookErr('')
   }
-
-  const filtered = appointments.filter(a => {
-    const matchStatus = !filterStatus || a.status === filterStatus
-    const q = filterName.toLowerCase()
-    const matchName = !q || a.patientName?.toLowerCase().includes(q) || a.doctorName?.toLowerCase().includes(q)
-    return matchStatus && matchName
-  })
 
   return (
     <PageLayout>
@@ -309,15 +312,15 @@ export default function ReceptionistAppointments() {
         <Card
           flush
           title={filterDate ? `Appointments on ${filterDate}` : 'All Appointments'}
-          actions={<span className="muted text-sm">{filtered.length} records</span>}
+          actions={<ListCount shown={appointments.length} total={total} noun="appointments" />}
         >
           <Table
             headers={['ID', 'Patient', 'Doctor', 'Date', 'Time', 'Reason', 'Priority', 'Status', 'Actions']}
             empty="No appointments found"
-            isEmpty={filtered.length === 0}
+            isEmpty={appointments.length === 0}
             testId="desk-appointments"
           >
-            {filtered.map(a => (
+            {appointments.map(a => (
               <tr key={a.appointmentId} data-testid={`desk-appointment-${a.appointmentId}`}>
                 <td className="text-xs">{a.appointmentId}</td>
                 <td>

@@ -9,6 +9,16 @@ import org.springframework.data.jpa.repository.Query;
 public interface UserRepository extends JpaRepository<User, String> {
     Optional<User> findByUsername(String username);
 
+    /** The login check of every request: one row from users, without the role tables. */
+    @Query(
+            """
+        select new com.mediqueue.security.AccountSnapshot(
+            u.userId, u.username, u.role, u.accountStatus, u.mustChangePassword)
+        from User u where u.username = :username
+        """)
+    Optional<com.mediqueue.security.AccountSnapshot> findAccount(
+            @org.springframework.data.repository.query.Param("username") String username);
+
     Optional<User> findByEmail(String email);
 
     boolean existsByUsername(String username);

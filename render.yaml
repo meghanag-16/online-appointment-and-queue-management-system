@@ -33,6 +33,11 @@ services:
         sync: false
       - key: APP_SEED_DEFAULT_PASSWORD
         sync: false
+      # AI answers in the help chat (optional): one key is enough, leave the other empty
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: NVIDIA_API_KEY
+        sync: false
       - key: APP_TIMEZONE
         value: Asia/Kolkata
       # the website's address; Render sites are https://<name>.onrender.com

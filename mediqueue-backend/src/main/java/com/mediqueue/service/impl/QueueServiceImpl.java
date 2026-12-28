@@ -87,6 +87,7 @@ public class QueueServiceImpl implements QueueService {
     @Override
     public QueueEntryResponse callNext(String doctorId) {
         requireRunsQueue(doctorId);
+        queueManager.lock(doctorId); // two clicks must not call two patients
         List<VirtualQueue> today =
                 queueRepository.findByDoctor_UserIdAndQueueDate(doctorId, LocalDate.now());
         VirtualQueue busy =
@@ -128,7 +129,7 @@ public class QueueServiceImpl implements QueueService {
 
     @Override
     public QueueEntryResponse start(Long queueId) {
-        VirtualQueue e = findToday(queueId);
+        VirtualQueue e = findTodayForChange(queueId);
         if (e.getVisitStatus() != QueueStatus.CALLED) {
             throw new BadRequestException(
                     "Call the patient in first (status is " + label(e.getVisitStatus()) + ")");
@@ -140,7 +141,7 @@ public class QueueServiceImpl implements QueueService {
 
     @Override
     public QueueEntryResponse finish(Long queueId) {
-        VirtualQueue e = findToday(queueId);
+        VirtualQueue e = findTodayForChange(queueId);
         if (e.getVisitStatus() != QueueStatus.IN_CONSULTATION) {
             throw new BadRequestException(
                     "Only a patient in consultation can be finished (status is "
@@ -156,7 +157,7 @@ public class QueueServiceImpl implements QueueService {
 
     @Override
     public void markNoShow(Long queueId) {
-        VirtualQueue e = findToday(queueId);
+        VirtualQueue e = findTodayForChange(queueId);
         if (e.getVisitStatus() != QueueStatus.CALLED) {
             throw new BadRequestException("Only a called patient can be marked as a no-show");
         }
@@ -170,6 +171,7 @@ public class QueueServiceImpl implements QueueService {
             throw new ForbiddenException(
                     "Access denied: only an administrator can override the queue order");
         }
+        lockQueueOf(queueId);
         VirtualQueue e = find(queueId);
         if (e.getVisitStatus() != QueueStatus.WAITING) {
             throw new BadRequestException(
@@ -196,6 +198,16 @@ public class QueueServiceImpl implements QueueService {
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────
+
+    /** Before reading the entry, so a second click sees what the first one did. */
+    private void lockQueueOf(Long queueId) {
+        queueRepository.findDoctorId(queueId).ifPresent(queueManager::lock);
+    }
+
+    private VirtualQueue findTodayForChange(Long queueId) {
+        lockQueueOf(queueId);
+        return findToday(queueId);
+    }
 
     /** The doctor runs their own queue; the front desk and administrators may help. */
     private void requireRunsQueue(String doctorId) {

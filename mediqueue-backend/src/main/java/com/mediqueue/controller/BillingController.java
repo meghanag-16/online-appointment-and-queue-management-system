@@ -4,6 +4,7 @@ import com.mediqueue.dto.BillResponse;
 import com.mediqueue.dto.PaymentUpdateRequest;
 import com.mediqueue.service.BillingService;
 import java.util.List;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -45,14 +46,18 @@ public class BillingController {
 
     /**
      * Front desk billing screen: ?status=PENDING&q=patient name, patient ID, bill or appointment
-     * number.
+     * number. The newest 200 unless ?limit= says otherwise; X-Total-Count says how many match.
      */
     @GetMapping("/all")
     @PreAuthorize("hasAnyRole('RECEPTIONIST','ADMINISTRATOR')")
     public ResponseEntity<List<BillResponse>> getAll(
             @RequestParam(required = false) String status,
-            @RequestParam(required = false) String q) {
-        return ResponseEntity.ok(billingService.getAll(status, q));
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) Integer limit) {
+        Page<BillResponse> page = billingService.getAll(status, q, limit);
+        return ResponseEntity.ok()
+                .header("X-Total-Count", String.valueOf(page.getTotalElements()))
+                .body(page.getContent());
     }
 
     /**

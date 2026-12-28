@@ -44,6 +44,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -75,6 +78,13 @@ public class AppointmentServiceImpl implements AppointmentService {
     /** Doctors run the consultation; confirming and cancelling is the front desk's job. */
     private static final Set<AppointmentStatus> DOCTOR_TARGETS =
             EnumSet.of(IN_PROGRESS, COMPLETED, NO_SHOW);
+
+    /**
+     * Rows in the front desk list when it is not limited to one day, and the most it ever returns.
+     */
+    private static final int DEFAULT_LISTED = 200;
+
+    private static final int MAX_LISTED = 2000;
 
     private final AppointmentRepository appointmentRepository;
     private final PatientRepository patientRepository;
@@ -129,7 +139,15 @@ public class AppointmentServiceImpl implements AppointmentService {
                             + patient.getAccountStatus().name().toLowerCase(Locale.ROOT));
         }
 
-        // Lock the slot row until commit, so two simultaneous bookings cannot both get it.
+        // Lock the doctor's schedule, then the slot, until commit: two simultaneous bookings cannot
+        // both get the slot, and the queue stays in order.
+        appointmentRepository.lockDoctorSchedule(
+                timeSlotRepository
+                        .findDoctorId(req.getSlotId())
+                        .orElseThrow(
+                                () ->
+                                        new ResourceNotFoundException(
+                                                "Time slot not found: " + req.getSlotId())));
         TimeSlot slot = lockSlot(req.getSlotId());
         Doctor doctor = slot.getDoctor();
 
@@ -194,10 +212,21 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<AppointmentResponse> getAll(LocalDate date) {
-        return date != null
-                ? toResponses(appointmentRepository.findByAppointmentDate(date), EARLIEST_FIRST)
-                : toResponses(appointmentRepository.findAll(), NEWEST_FIRST);
+    public Page<AppointmentResponse> getAll(
+            LocalDate date, String status, String name, Integer limit) {
+        String text = trimToNull(name);
+        // One day is short enough to show whole; the full history is not.
+        int size = limit != null ? limit : date != null ? MAX_LISTED : DEFAULT_LISTED;
+        Page<Appointment> found =
+                appointmentRepository.searchForDesk(
+                        date,
+                        trimToNull(status) == null ? null : parseAppointmentStatus(status),
+                        text == null ? null : "%" + text.toLowerCase(Locale.ROOT) + "%",
+                        PageRequest.of(0, Math.max(1, Math.min(size, MAX_LISTED))));
+        return new PageImpl<>(
+                toResponses(found.getContent(), date != null ? EARLIEST_FIRST : NEWEST_FIRST),
+                found.getPageable(),
+                found.getTotalElements());
     }
 
     @Override
@@ -216,7 +245,7 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     @Override
     public AppointmentResponse cancelAppointment(Long appointmentId) {
-        Appointment a = find(appointmentId);
+        Appointment a = findForChange(appointmentId);
         accessGuard.requireAppointmentWrite(a);
         Context ctx = context();
         requireChangeAllowed(a, ctx, "cancelled");
@@ -229,7 +258,7 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     @Override
     public AppointmentResponse rescheduleAppointment(Long appointmentId, Long newSlotId) {
-        Appointment a = find(appointmentId);
+        Appointment a = findForChange(appointmentId);
         accessGuard.requireAppointmentWrite(a);
         Context ctx = context();
         requireChangeAllowed(a, ctx, "rescheduled");
@@ -262,6 +291,7 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     @Override
     public int cancelUpcomingForDoctor(String doctorId) {
+        appointmentRepository.lockDoctorSchedule(doctorId);
         List<Appointment> upcoming =
                 appointmentRepository
                         .findByDoctor_UserIdAndAppointmentStatusInAndSlot_StartTimeAfter(
@@ -327,14 +357,9 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     @Override
     public AppointmentResponse updateStatus(Long appointmentId, String status) {
-        Appointment a = find(appointmentId);
+        Appointment a = findForChange(appointmentId);
         accessGuard.requireAppointmentWrite(a);
-        AppointmentStatus target;
-        try {
-            target = AppointmentStatus.valueOf(status.trim().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException e) {
-            throw new BadRequestException("Invalid appointment status: " + status);
-        }
+        AppointmentStatus target = parseAppointmentStatus(status);
         Context ctx = context();
         AppointmentStatus current = a.getAppointmentStatus();
         if (target == current) return toResponse(a, ctx);
@@ -365,7 +390,7 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     @Override
     public AppointmentResponse updatePriority(Long appointmentId, String priority) {
-        Appointment a = find(appointmentId);
+        Appointment a = findForChange(appointmentId);
         accessGuard.requireAppointmentWrite(a);
         if (!LIVE.contains(a.getAppointmentStatus())) {
             throw new BadRequestException(
@@ -610,6 +635,14 @@ public class AppointmentServiceImpl implements AppointmentService {
 
     // ── helpers ──────────────────────────────────────────────────────────────
 
+    /** Locks the doctor's schedule first, so the appointment is read as the last change left it. */
+    private Appointment findForChange(Long appointmentId) {
+        appointmentRepository
+                .findDoctorId(appointmentId)
+                .ifPresent(appointmentRepository::lockDoctorSchedule);
+        return find(appointmentId);
+    }
+
     private Appointment find(Long appointmentId) {
         return appointmentRepository
                 .findById(appointmentId)
@@ -617,6 +650,14 @@ public class AppointmentServiceImpl implements AppointmentService {
                         () ->
                                 new ResourceNotFoundException(
                                         "Appointment not found: " + appointmentId));
+    }
+
+    private static AppointmentStatus parseAppointmentStatus(String status) {
+        try {
+            return AppointmentStatus.valueOf(status.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException("Invalid appointment status: " + status);
+        }
     }
 
     private Priority parsePriority(String s) {

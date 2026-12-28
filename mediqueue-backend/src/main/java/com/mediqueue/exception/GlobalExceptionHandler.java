@@ -7,12 +7,16 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.PessimisticLockingFailureException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -220,6 +224,24 @@ public class GlobalExceptionHandler {
         if (status == null) status = HttpStatus.INTERNAL_SERVER_ERROR;
         return error(
                 status, ex.getReason() != null ? ex.getReason() : status.getReasonPhrase(), req);
+    }
+
+    // ── 503 ─────────────────────────────────────────────────────────────────
+    /** No free database connection in time, or a lock that could not be had: worth another try. */
+    @ExceptionHandler({
+        CannotCreateTransactionException.class,
+        DataAccessResourceFailureException.class,
+        PessimisticLockingFailureException.class
+    })
+    public ResponseEntity<Map<String, Object>> handleBusy(Exception ex, HttpServletRequest req) {
+        log.warn("Overloaded on {} {}: {}", req.getMethod(), req.getRequestURI(), ex.getMessage());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, ErrorResponses.RETRY_SECONDS)
+                .body(
+                        ErrorResponses.body(
+                                HttpStatus.SERVICE_UNAVAILABLE,
+                                ErrorResponses.BUSY,
+                                req.getRequestURI()));
     }
 
     // ── 500 (real bugs only) ────────────────────────────────────────────────

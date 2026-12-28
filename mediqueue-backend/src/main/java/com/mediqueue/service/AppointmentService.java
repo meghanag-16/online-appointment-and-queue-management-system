@@ -5,6 +5,7 @@ import com.mediqueue.dto.AppointmentStatsResponse;
 import com.mediqueue.dto.BookAppointmentRequest;
 import java.time.LocalDate;
 import java.util.List;
+import org.springframework.data.domain.Page;
 
 public interface AppointmentService {
     AppointmentResponse bookAppointment(BookAppointmentRequest request);
@@ -26,8 +27,11 @@ public interface AppointmentService {
      */
     AppointmentResponse rescheduleAppointment(Long appointmentId, Long newSlotId);
 
-    /** All appointments, optionally for one date (receptionist/administrator). */
-    List<AppointmentResponse> getAll(LocalDate date);
+    /**
+     * Front desk list: one day in full, or the latest appointments. Optional status and patient or
+     * doctor name; {@code limit} null = default. The page carries the total number of matches.
+     */
+    Page<AppointmentResponse> getAll(LocalDate date, String status, String name, Integer limit);
 
     /** Status change following the allowed transitions; CANCELLED also frees the slot. */
     AppointmentResponse updateStatus(Long appointmentId, String status);
