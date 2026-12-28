@@ -143,7 +143,6 @@ Never run them on the live site: they create bookings.
 - **Every pull request:** lint, unit tests, integration tests on MySQL, coverage gate, Docker builds, Cypress on the full stack.
 - **Merge to main:** images pushed to GitHub Container Registry; Render deploys once the checks pass.
 - **Dependabot:** weekly dependency update PRs.
-- **Smoke test:** `smoke-test.yml` checks the live site; runs only when started by hand.
 - **Performance tests:** `performance.yml` runs k6 against a fresh copy of the app, never the live site; only when started by hand.
 
 ## Deploy on Render
