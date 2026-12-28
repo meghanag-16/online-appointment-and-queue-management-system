@@ -120,7 +120,7 @@ cd mediqueue-frontend && npx cypress run      # end-to-end (app running, empty s
 
 ### Performance and load tests
 
-Measured with [k6](https://k6.io) on 28 December 2026, on one laptop running the app, MySQL and k6 together:
+Measured with [k6](https://k6.io) on one laptop running the app, MySQL and k6 together:
 
 | Test | Result | Errors | 95% of requests under |
 |------|--------|--------|-----------------------|
